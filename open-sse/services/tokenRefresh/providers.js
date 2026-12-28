@@ -5,6 +5,7 @@ import { dedupRefresh } from "./dedup.js";
 import { buildExternalIdpRefreshParams } from "../../../src/lib/oauth/kiroExternalIdp.js";
 import { buildKiroIdentityHeaders } from "../../shared/kiroIdentity.js";
 import { resolveAwsRegion } from "../../../src/lib/oauth/constants/oauth.js";
+import { resolveDefaultProfileArn } from "../../config/kiroConstants.js";
 
 let _xaiServiceSingleton = null;
 export async function refreshXaiToken(refreshToken, log) {
@@ -321,6 +322,17 @@ async function resolveKiroProfileArnPatch(providerSpecificData, accessToken, ref
   if (!profileArn) {
     const { fetchKiroProfileArn } = await import("../../../src/lib/oauth/providers.js");
     profileArn = await fetchKiroProfileArn(accessToken);
+  }
+  // Builder ID / social OAuth sign-ins cannot call ListAvailableProfiles
+  // (AWS returns 403 "Builder ID is not supported for this operation"), so
+  // resolution always fails and leaves these accounts unusable. Fall back to
+  // the public default profile ARN for the auth method when the account is
+  // not bound to its own profile (api_key / external_idp).
+  if (!profileArn) {
+    const authMethod = providerSpecificData?.authMethod;
+    if (authMethod !== "api_key" && authMethod !== "external_idp") {
+      profileArn = resolveDefaultProfileArn(authMethod);
+    }
   }
   // Distinguish "no resolved profileArn" from a usable ARN: a failed
   // resolution used to return {} — indistinguishable from "already has
