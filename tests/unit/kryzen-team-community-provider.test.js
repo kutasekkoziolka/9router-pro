@@ -63,6 +63,22 @@ describe("kryzen team community provider", () => {
     }
   });
 
+  it("routes the no-auth lane through its provider-level proxy pool", () => {
+    const detail = read('src/app/(dashboard)/dashboard/providers/[id]/page.js');
+    expect(detail).toContain('<ProviderProxyCard providerId={providerId} variant="noauth" />');
+
+    const auth = read("src/sse/services/auth.js");
+    expect(auth).toContain("resolveProviderLevelProxyPoolId(providerOverride, providerId)");
+    expect(auth).toContain("connectionProxyPoolId: resolvedProxy.proxyPoolId || null");
+
+    const chat = read("open-sse/handlers/chatCore.js");
+    expect(chat).toContain("connectionProxyUrl: credentials?.providerSpecificData?.connectionProxyUrl || \"\"");
+    expect(chat).toContain("proxyOptions,");
+
+    const executor = read("open-sse/executors/kryzen-team.js");
+    expect(executor).toContain("return await super.execute(args)");
+  });
+
   it("providers page has a Bantuan Komunitas section, About shows both logos", () => {
     const page = read("src/app/(dashboard)/dashboard/providers/page.js");
     expect(page).toContain("Bantuan Komunitas");
