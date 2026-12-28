@@ -1584,7 +1584,7 @@ export default function ProviderDetailPage() {
 
       {/* Connections */}
       {!isFreeNoAuth && <ProviderProxyCard providerId={providerId} onSaved={fetchConnections} />}
-      {providerInfo.community ? null : isFreeNoAuth ? (
+      {isFreeNoAuth ? (
         <ProviderProxyCard providerId={providerId} variant="noauth" />
       ) : (
         <Card>

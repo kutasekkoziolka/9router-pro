@@ -66,6 +66,7 @@ describe("kryzen team community provider", () => {
   it("routes the no-auth lane through its provider-level proxy pool", () => {
     const detail = read('src/app/(dashboard)/dashboard/providers/[id]/page.js');
     expect(detail).toContain('<ProviderProxyCard providerId={providerId} variant="noauth" />');
+    expect(detail).not.toContain('providerInfo.community ? null : isFreeNoAuth');
 
     const auth = read("src/sse/services/auth.js");
     expect(auth).toContain("resolveProviderLevelProxyPoolId(providerOverride, providerId)");
